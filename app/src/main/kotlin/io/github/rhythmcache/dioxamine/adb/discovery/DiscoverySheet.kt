@@ -4,6 +4,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -67,7 +68,7 @@ fun DiscoveryDialog(
             contentColor = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .fillMaxWidth(0.92f)
-                .heightIn(max = 560.dp)
+                .heightIn(max = 640.dp)
                 .padding(vertical = 16.dp)
         ) {
             Column(
@@ -163,7 +164,25 @@ private fun DeviceListStep(
     onManualEntry: () -> Unit,
     onDeviceSelected: (DiscoveredAdbDevice) -> Unit
 ) {
-    Column {
+    val isVpnActive = discoveryVm.isVpnActive
+    val isVpnScanning = discoveryVm.isVpnScanning
+    val activeSubnets = discoveryVm.activeSubnets
+    val customSubnets = discoveryVm.customSubnets
+    val scannedHosts = discoveryVm.scannedHosts
+    val totalHosts = discoveryVm.totalHosts
+
+    var showSubnetPanel by remember { mutableStateOf(false) }
+    var subnetInput by remember { mutableStateOf("") }
+    var subnetError by remember { mutableStateOf(false) }
+
+    // Automatically open subnet panel when VPN is active but no private subnet could be auto-detected
+    LaunchedEffect(isVpnActive, activeSubnets.isEmpty()) {
+        if (isVpnActive && activeSubnets.isEmpty()) {
+            showSubnetPanel = true
+        }
+    }
+
+    Column(modifier = Modifier.animateContentSize()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -185,6 +204,89 @@ private fun DeviceListStep(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
+        if (isVpnActive || activeSubnets.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            val subnetSummary = activeSubnets.joinToString(", ") { it.cidr }
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
+                ),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showSubnetPanel = !showSubnetPanel }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Filled.VpnKey,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = when {
+                            activeSubnets.isEmpty() -> stringResource(R.string.discovery_vpn_no_subnet_hint)
+                            isVpnScanning && totalHosts > 0 -> stringResource(
+                                R.string.discovery_vpn_active_scanning,
+                                subnetSummary,
+                                scannedHosts,
+                                totalHosts
+                            )
+                            else -> stringResource(R.string.discovery_vpn_active_done, subnetSummary)
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (activeSubnets.isNotEmpty()) {
+                        IconButton(
+                            onClick = { discoveryVm.rescanVpn() },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.Refresh,
+                                contentDescription = stringResource(R.string.cd_rescan_vpn),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = if (showSubnetPanel) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                        contentDescription = stringResource(R.string.cd_expand_collapse),
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+
+        if (showSubnetPanel) {
+            Spacer(Modifier.height(8.dp))
+            VpnSubnetConfigPanel(
+                subnetInput = subnetInput,
+                subnetError = subnetError,
+                customSubnets = customSubnets,
+                onInputChange = {
+                    subnetInput = it
+                    subnetError = false
+                },
+                onAddSubnet = {
+                    val added = discoveryVm.addCustomSubnet(subnetInput)
+                    if (added != null) {
+                        subnetInput = ""
+                        subnetError = false
+                    } else {
+                        subnetError = true
+                    }
+                },
+                onRemoveSubnet = { cidr -> discoveryVm.removeCustomSubnet(cidr) }
+            )
+        }
+
         Spacer(Modifier.height(12.dp))
 
         val devices = discoveryVm.devices.values.toList()
@@ -192,7 +294,7 @@ private fun DeviceListStep(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 140.dp, max = 280.dp),
+                .heightIn(min = 120.dp, max = 240.dp),
             contentAlignment = Alignment.Center
         ) {
             if (devices.isEmpty()) {
@@ -222,6 +324,17 @@ private fun DeviceListStep(
         }
 
         Spacer(Modifier.height(12.dp))
+        if (!isVpnActive && activeSubnets.isEmpty()) {
+            TextButton(
+                onClick = { showSubnetPanel = !showSubnetPanel },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Filled.VpnKey, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.discovery_vpn_subnet_scan))
+            }
+            Spacer(Modifier.height(4.dp))
+        }
         OutlinedButton(
             onClick = onManualEntry,
             modifier = Modifier.fillMaxWidth(),
@@ -230,6 +343,79 @@ private fun DeviceListStep(
             Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.discovery_btn_manual_entry))
+        }
+    }
+}
+
+@Composable
+private fun VpnSubnetConfigPanel(
+    subnetInput: String,
+    subnetError: Boolean,
+    customSubnets: List<CidrSubnet>,
+    onInputChange: (String) -> Unit,
+    onAddSubnet: () -> Unit,
+    onRemoveSubnet: (String) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = subnetInput,
+                onValueChange = onInputChange,
+                label = { Text(stringResource(R.string.discovery_subnet_label)) },
+                placeholder = {
+                    Text(
+                        stringResource(R.string.discovery_subnet_placeholder),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                    )
+                },
+                singleLine = true,
+                isError = subnetError,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(8.dp))
+            FilledTonalButton(
+                onClick = onAddSubnet,
+                enabled = subnetInput.isNotBlank(),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(stringResource(R.string.discovery_btn_add_scan))
+            }
+        }
+        if (subnetError) {
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = stringResource(R.string.discovery_subnet_invalid),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+        if (customSubnets.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                items(customSubnets, key = { it.cidr }) { subnet ->
+                    InputChip(
+                        selected = true,
+                        onClick = {},
+                        label = { Text(subnet.cidr, style = MaterialTheme.typography.labelSmall) },
+                        trailingIcon = {
+                            Icon(
+                                Icons.Filled.Close,
+                                contentDescription = stringResource(R.string.cd_remove),
+                                modifier = Modifier
+                                    .size(14.dp)
+                                    .clickable { onRemoveSubnet(subnet.cidr) }
+                            )
+                        }
+                    )
+                }
+            }
         }
     }
 }

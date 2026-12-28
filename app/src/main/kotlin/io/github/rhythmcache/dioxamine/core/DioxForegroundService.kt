@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
+import io.github.rhythmcache.dioxamine.BuildConfig
 import io.github.rhythmcache.dioxamine.MainActivity
 import io.github.rhythmcache.dioxamine.R
 
@@ -146,9 +147,9 @@ class DioxForegroundService : Service() {
     companion object {
         const val CHANNEL_ID = "dioxamine_keep_alive_channel"
         const val NOTIFICATION_ID = 1001
-        const val ACTION_START = "io.github.rhythmcache.dioxamine.action.START_KEEP_ALIVE"
-        const val ACTION_STOP = "io.github.rhythmcache.dioxamine.action.STOP_KEEP_ALIVE"
-        const val ACTION_UPDATE = "io.github.rhythmcache.dioxamine.action.UPDATE_DEVICES"
+        const val ACTION_START = "${BuildConfig.APPLICATION_ID}.action.START_KEEP_ALIVE"
+        const val ACTION_STOP = "${BuildConfig.APPLICATION_ID}.action.STOP_KEEP_ALIVE"
+        const val ACTION_UPDATE = "${BuildConfig.APPLICATION_ID}.action.UPDATE_DEVICES"
 
         @Volatile
         var isRunning: Boolean = false

@@ -34,11 +34,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.rhythmcache.dioxamine"
+        applicationId = "io.github.jeanmailpoubelle.dioxamine.vpn"
         minSdk = 24
         targetSdk = 36
-        versionCode = 10006
-        versionName = "0.0.6"
+        versionCode = 10007
+        versionName = "0.0.6-vpn.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         vectorDrawables {
@@ -47,15 +47,15 @@ android {
 
         val currentYear = Calendar.getInstance().get(Calendar.YEAR).toString()
 
-        buildConfigField("String", "APP_NAME", "\"Dioxamine\"")
+        buildConfigField("String", "APP_NAME", "\"Dioxamine VPN\"")
         buildConfigField("String", "AUTHOR", "\"rhythmcache\"")
         buildConfigField("String", "COPYRIGHT_YEAR", "\"$currentYear\"")
         buildConfigField("String", "GITHUB_URL", "\"https://github.com/rhythmcache/\"")
         buildConfigField("String", "TELEGRAM_URL", "\"https://t.me/tr1ple_fault\"")
-        buildConfigField("String", "SOURCE_CODE_URL", "\"https://github.com/rhythmcache/Dioxamine\"")
+        buildConfigField("String", "SOURCE_CODE_URL", "\"https://github.com/jeanmailpoubelle-rgb/Dioxamine\"")
         buildConfigField("String", "DOCUMENTATION_URL", "\"https://rhythmcache.github.io/Dioxamine/book/\"")
         buildConfigField("String", "DONATE_URL", "\"https://buymeacoffee.com/triple_fault\"")
-        buildConfigField("String", "GITHUB_RELEASES_API_URL", "\"https://api.github.com/repos/rhythmcache/Dioxamine/releases/latest\"")
+        buildConfigField("String", "GITHUB_RELEASES_API_URL", "\"https://api.github.com/repos/jeanmailpoubelle-rgb/Dioxamine/releases/latest\"")
         buildConfigField("String", "TERMINAL_PLUGIN_URL", "\"https://github.com/rhythmcache/Terminal\"")
         buildConfigField("String", "PLUGIN_DOCS_URL", "\"https://rhythmcache.github.io/Dioxamine/book/plugins/overview.html\"")
         buildConfigField("String", "PLUGIN_SUBMISSION_URL", "\"https://github.com/Dioxamine-plugins-repo/plugin-submission\"")
