@@ -36,6 +36,9 @@ class AdbDiscoveryViewModel(context: Context) : ViewModel() {
     val activeSubnets: List<CidrSubnet> get() = vpnScanner.activeSubnets
     val scannedHosts: Int get() = vpnScanner.scannedHosts
     val totalHosts: Int get() = vpnScanner.totalHosts
+    val portScanHost: String? get() = vpnScanner.portScanHost
+    val scannedPorts: Int get() = vpnScanner.scannedPorts
+    val totalPorts: Int get() = vpnScanner.totalPorts
 
     fun startDiscovery() {
         nsd.start()

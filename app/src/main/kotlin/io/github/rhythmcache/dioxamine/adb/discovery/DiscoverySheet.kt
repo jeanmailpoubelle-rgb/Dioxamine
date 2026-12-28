@@ -170,6 +170,9 @@ private fun DeviceListStep(
     val customSubnets = discoveryVm.customSubnets
     val scannedHosts = discoveryVm.scannedHosts
     val totalHosts = discoveryVm.totalHosts
+    val portScanHost = discoveryVm.portScanHost
+    val scannedPorts = discoveryVm.scannedPorts
+    val totalPorts = discoveryVm.totalPorts
 
     var showSubnetPanel by remember { mutableStateOf(false) }
     var subnetInput by remember { mutableStateOf("") }
@@ -231,6 +234,12 @@ private fun DeviceListStep(
                     Text(
                         text = when {
                             activeSubnets.isEmpty() -> stringResource(R.string.discovery_vpn_no_subnet_hint)
+                            portScanHost != null && totalPorts > 0 -> stringResource(
+                                R.string.discovery_vpn_scanning_tls_ports,
+                                portScanHost,
+                                scannedPorts,
+                                totalPorts
+                            )
                             isVpnScanning && totalHosts > 0 -> stringResource(
                                 R.string.discovery_vpn_active_scanning,
                                 subnetSummary,

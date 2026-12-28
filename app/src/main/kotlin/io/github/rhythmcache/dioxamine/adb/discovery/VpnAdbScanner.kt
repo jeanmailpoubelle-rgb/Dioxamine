@@ -66,6 +66,15 @@ class VpnAdbScanner(private val context: Context) {
     var totalHosts by mutableIntStateOf(0)
         private set
 
+    var portScanHost by mutableStateOf<String?>(null)
+        private set
+
+    var scannedPorts by mutableIntStateOf(0)
+        private set
+
+    var totalPorts by mutableIntStateOf(0)
+        private set
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var scanJob: Job? = null
 
@@ -94,6 +103,7 @@ class VpnAdbScanner(private val context: Context) {
         scanJob?.cancel()
         scanJob = null
         isScanning = false
+        portScanHost = null
     }
 
     fun dispose() {
@@ -124,6 +134,9 @@ class VpnAdbScanner(private val context: Context) {
                 discovered.clear()
                 scannedHosts = 0
                 totalHosts = 0
+                portScanHost = null
+                scannedPorts = 0
+                totalPorts = 0
                 isScanning = shouldScan && (mergedSubnets.isNotEmpty() || vpnInfo.isVpnActive)
             }
 
@@ -140,6 +153,13 @@ class VpnAdbScanner(private val context: Context) {
                     }
                 }
 
+                // Single-host (/32) targets get full Wireless Debugging TLS ephemeral port scanning
+                val singleHostTargets = mergedSubnets
+                    .filter { it.prefixLength == 32 }
+                    .flatMap { it.hostIps() }
+                    .filter { it !in localIps }
+                    .distinct()
+
                 val ipList = targetIps.toList()
                 withContext(Dispatchers.Main) {
                     totalHosts = ipList.size
@@ -148,7 +168,8 @@ class VpnAdbScanner(private val context: Context) {
                 AppLogger.i(
                     TAG,
                     "Starting VPN/subnet scan: vpnActive=${vpnInfo.isVpnActive}, " +
-                        "subnets=${mergedSubnets.map { it.cidr }}, hosts=${ipList.size}"
+                        "subnets=${mergedSubnets.map { it.cidr }}, hosts=${ipList.size}, " +
+                        "singleHostTlsTargets=$singleHostTargets"
                 )
 
                 coroutineScope {
@@ -177,9 +198,52 @@ class VpnAdbScanner(private val context: Context) {
                         }
                     }
 
+                    // 4. For single-IP (/32) targets, scan Android Wireless Debugging ephemeral TLS ports
+                    val tlsPortScanJob = launch {
+                        for (hostIp in singleHostTargets) {
+                            withContext(Dispatchers.Main) {
+                                portScanHost = hostIp
+                                scannedPorts = 0
+                                totalPorts = HostAdbPortScanner.DEFAULT_TLS_PORT_RANGE.last -
+                                    HostAdbPortScanner.DEFAULT_TLS_PORT_RANGE.first + 1
+                            }
+                            HostAdbPortScanner.scanHostPorts(
+                                host = hostIp,
+                                onProgress = { scanned, total ->
+                                    scope.launch(Dispatchers.Main) {
+                                        scannedPorts = scanned
+                                        totalPorts = total
+                                    }
+                                },
+                                onFound = { port, serviceType ->
+                                    val friendlyName = resolveFriendlyName(hostIp)
+                                    val displayName = when (serviceType) {
+                                        AdbServiceType.TLS_CONNECT -> friendlyName ?: "ADB Wireless ($hostIp)"
+                                        AdbServiceType.TLS_PAIRING -> friendlyName ?: "ADB Pairing ($hostIp)"
+                                        AdbServiceType.TCP -> friendlyName ?: "ADB Device ($hostIp)"
+                                    }
+                                    emitDiscovered(
+                                        DiscoveredAdbDevice(
+                                            serviceName = displayName,
+                                            host = hostIp,
+                                            port = port,
+                                            type = serviceType,
+                                            deviceId = hostIp
+                                        ),
+                                        isFromMdns = false
+                                    )
+                                }
+                            )
+                        }
+                        withContext(Dispatchers.Main) {
+                            portScanHost = null
+                        }
+                    }
+
                     savedJob.join()
                     mdnsJob.join()
                     tcpJob.join()
+                    tlsPortScanJob.join()
                 }
             } catch (_: CancellationException) {
                 // Normal cancellation on stop/rescan
@@ -188,6 +252,7 @@ class VpnAdbScanner(private val context: Context) {
             } finally {
                 withContext(Dispatchers.Main) {
                     isScanning = false
+                    portScanHost = null
                 }
             }
         }
