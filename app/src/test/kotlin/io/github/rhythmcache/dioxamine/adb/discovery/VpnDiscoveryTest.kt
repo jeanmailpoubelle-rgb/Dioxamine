@@ -142,4 +142,81 @@ class VpnDiscoveryTest {
             UnicastMdnsProber.extractInstanceName("adb-PIXEL7-abc123._adb-tls-connect._tcp.local")
         )
     }
+
+    @Test
+    fun `classifyAdbResponseHeader distinguishes STLS, TCP, and non-ADB headers`() {
+        fun makeHeader(cmd: Int, magic: Int = cmd xor -1): ByteArray {
+            val buf = java.nio.ByteBuffer.allocate(24).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            buf.putInt(cmd)
+            buf.putInt(0x01000001)
+            buf.putInt(0)
+            buf.putInt(0)
+            buf.putInt(0)
+            buf.putInt(magic)
+            return buf.array()
+        }
+
+        assertEquals(AdbServiceType.TLS_CONNECT, HostAdbPortScanner.classifyAdbResponseHeader(makeHeader(0x534c5453)))
+        assertEquals(AdbServiceType.TCP, HostAdbPortScanner.classifyAdbResponseHeader(makeHeader(0x4e584e43)))
+        assertEquals(AdbServiceType.TCP, HostAdbPortScanner.classifyAdbResponseHeader(makeHeader(0x48545541)))
+        assertNull(HostAdbPortScanner.classifyAdbResponseHeader(makeHeader(0x534c5453, magic = 0)))
+        assertNull(HostAdbPortScanner.classifyAdbResponseHeader("HTTP/1.1 200 OK\r\n\r\n123456".toByteArray()))
+    }
+
+    @Test
+    fun `scanHostPorts detects mock Wireless Debugging STLS port via NIO Selector`() {
+        val server = java.net.ServerSocket(0, 5, java.net.InetAddress.getByName("127.0.0.1"))
+        val targetPort = server.localPort
+        val stlsHeader = java.nio.ByteBuffer.allocate(24).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+            putInt(0x534c5453) // A_STLS
+            putInt(0x01000000)
+            putInt(0)
+            putInt(0)
+            putInt(0)
+            putInt(0x534c5453 xor -1)
+        }.array()
+
+        val serverThread = Thread {
+            runCatching {
+                // First connection is NIO probe (closes immediately), second is verifyAdbPort
+                repeat(2) {
+                    val client = server.accept()
+                    Thread {
+                        client.use { s ->
+                            runCatching {
+                                s.soTimeout = 1000
+                                val req = ByteArray(24)
+                                val n = s.getInputStream().read(req)
+                                if (n > 0) {
+                                    s.getOutputStream().write(stlsHeader)
+                                    s.getOutputStream().flush()
+                                }
+                            }
+                        }
+                    }.start()
+                }
+            }
+        }
+        serverThread.start()
+
+        try {
+            val found = mutableListOf<Pair<Int, AdbServiceType>>()
+            val startPort = (targetPort - 10).coerceAtLeast(1024)
+            val endPort = (targetPort + 10).coerceAtMost(65535)
+            kotlinx.coroutines.runBlocking {
+                HostAdbPortScanner.scanHostPorts(
+                    host = "127.0.0.1",
+                    portRange = startPort..endPort,
+                    maxInFlight = 16,
+                    connectTimeoutMs = 300L,
+                    stopOnFirstTls = true,
+                    onFound = { port, type -> found.add(port to type) }
+                )
+            }
+            assertEquals(listOf(targetPort to AdbServiceType.TLS_CONNECT), found)
+        } finally {
+            runCatching { server.close() }
+            serverThread.join(1000)
+        }
+    }
 }

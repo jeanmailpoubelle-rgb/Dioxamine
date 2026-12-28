@@ -798,10 +798,11 @@
     <string name="discovery_btn_pair">Pair</string>
     <string name="discovery_vpn_subnet_scan">VPN / Subnet scan</string>
     <string name="discovery_vpn_active_scanning">VPN active — scanning %1$s (%2$d/%3$d)</string>
+    <string name="discovery_vpn_scanning_tls_ports">Scanning %1$s wireless ports (%2$d/%3$d)…</string>
     <string name="discovery_vpn_active_done">VPN active — scanned %1$s</string>
-    <string name="discovery_vpn_no_subnet_hint">VPN detected. Add your home subnet (e.g. 192.168.1.0/24) to scan over WireGuard/VPN.</string>
-    <string name="discovery_subnet_label">Subnet (CIDR or IP)</string>
-    <string name="discovery_subnet_placeholder">192.168.1.0/24</string>
+    <string name="discovery_vpn_no_subnet_hint">VPN detected. Add a device IP (e.g. 192.168.1.92) for wireless port scan, or a subnet (e.g. 192.168.1.0/24).</string>
+    <string name="discovery_subnet_label">Device IP or Subnet</string>
+    <string name="discovery_subnet_placeholder">192.168.1.92 or 192.168.1.0/24</string>
     <string name="discovery_subnet_invalid">Enter a valid IPv4 subnet (/23–/32) or IP address</string>
     <string name="discovery_btn_add_scan">Scan</string>
     <string name="cd_rescan_vpn">Rescan VPN subnets</string>

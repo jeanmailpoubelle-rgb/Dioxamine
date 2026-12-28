@@ -1,0 +1,4 @@
+- Added automatic Wireless Debugging (random TLS port) discovery for known single-IP targets over WireGuard/VPN:
+  - Enter a device's local IP (e.g. `192.168.1.92`) in the Discover Devices VPN panel and Dioxamine VPN will run a fast non-blocking NIO port scan across Android's ephemeral Wireless Debugging port range (`32768–60999`).
+  - Confirms each open port using the ADB `A_CNXN` -> `A_STLS` / `A_AUTH` protocol handshake to guarantee zero false positives and immediately list the exact Wireless Debugging TLS port.
+  - Stops early as soon as the Wireless Debugging TLS port is found and displays live scan progress in the VPN status banner.
