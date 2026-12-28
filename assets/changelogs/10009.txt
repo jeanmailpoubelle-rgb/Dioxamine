@@ -1,0 +1,1 @@
+- Fixed choppy expand/collapse animation when toggling the VPN / Subnet panel in the Discover Devices dialog by keeping the dialog height steady (avoiding per-frame Android window relayouts) and using smooth `AnimatedVisibility` + rotating chevron icon.

@@ -37,8 +37,8 @@ android {
         applicationId = "io.github.jeanmailpoubelle.dioxamine.vpn"
         minSdk = 24
         targetSdk = 36
-        versionCode = 10008
-        versionName = "0.0.6-vpn.2"
+        versionCode = 10009
+        versionName = "0.0.6-vpn.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         vectorDrawables {

@@ -1,6 +1,13 @@
 package io.github.rhythmcache.dioxamine.adb.discovery
 
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,12 +22,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -185,7 +194,17 @@ private fun DeviceListStep(
         }
     }
 
-    Column(modifier = Modifier.animateContentSize()) {
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (showSubnetPanel) 180f else 0f,
+        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        label = "vpnChevronRotation"
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(460.dp)
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -250,6 +269,8 @@ private fun DeviceListStep(
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
                     if (activeSubnets.isNotEmpty()) {
@@ -265,35 +286,47 @@ private fun DeviceListStep(
                         }
                     }
                     Icon(
-                        imageVector = if (showSubnetPanel) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                        imageVector = Icons.Filled.ExpandMore,
                         contentDescription = stringResource(R.string.cd_expand_collapse),
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier
+                            .size(18.dp)
+                            .rotate(chevronRotation)
                     )
                 }
             }
         }
 
-        if (showSubnetPanel) {
-            Spacer(Modifier.height(8.dp))
-            VpnSubnetConfigPanel(
-                subnetInput = subnetInput,
-                subnetError = subnetError,
-                customSubnets = customSubnets,
-                onInputChange = {
-                    subnetInput = it
-                    subnetError = false
-                },
-                onAddSubnet = {
-                    val added = discoveryVm.addCustomSubnet(subnetInput)
-                    if (added != null) {
-                        subnetInput = ""
+        AnimatedVisibility(
+            visible = showSubnetPanel,
+            enter = expandVertically(
+                animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)
+            ) + fadeIn(animationSpec = tween(durationMillis = 150)),
+            exit = shrinkVertically(
+                animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
+            ) + fadeOut(animationSpec = tween(durationMillis = 120))
+        ) {
+            Column {
+                Spacer(Modifier.height(8.dp))
+                VpnSubnetConfigPanel(
+                    subnetInput = subnetInput,
+                    subnetError = subnetError,
+                    customSubnets = customSubnets,
+                    onInputChange = {
+                        subnetInput = it
                         subnetError = false
-                    } else {
-                        subnetError = true
-                    }
-                },
-                onRemoveSubnet = { cidr -> discoveryVm.removeCustomSubnet(cidr) }
-            )
+                    },
+                    onAddSubnet = {
+                        val added = discoveryVm.addCustomSubnet(subnetInput)
+                        if (added != null) {
+                            subnetInput = ""
+                            subnetError = false
+                        } else {
+                            subnetError = true
+                        }
+                    },
+                    onRemoveSubnet = { cidr -> discoveryVm.removeCustomSubnet(cidr) }
+                )
+            }
         }
 
         Spacer(Modifier.height(12.dp))
@@ -303,7 +336,7 @@ private fun DeviceListStep(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 120.dp, max = 240.dp),
+                .weight(1f),
             contentAlignment = Alignment.Center
         ) {
             if (devices.isEmpty()) {
