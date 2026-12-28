@@ -1,0 +1,5 @@
+- Added WireGuard / VPN device discovery in Discover Devices:
+  - Auto-detects active VPN tunnels (Android VPN API and kernel wg/tun interfaces) and infers remote home LAN subnets from VPN routes, private DNS servers, VPN link addresses, and saved ADB addresses.
+  - Combines saved-endpoint probing, RFC 6762 unicast mDNS/DNS-SD probing (for Wireless Debugging TLS dynamic ports and `_adb._tcp`), and fast concurrent TCP port 5555 subnet scanning.
+  - Added an inline VPN/Subnet scan panel in the Discover Devices dialog to view/rescan subnets and save custom CIDR subnets (e.g. `192.168.1.0/24`).
+- Changed package name (`applicationId`) to `io.github.jeanmailpoubelle.dioxamine.vpn` and app label to `Dioxamine VPN` so it can be installed alongside the official Dioxamine app.

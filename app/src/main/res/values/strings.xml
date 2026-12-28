@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Dioxamine</string>
+    <string name="app_name">Dioxamine VPN</string>
 
     <!-- Navigation Tabs -->
     <string name="tab_adb">ADB</string>
@@ -796,6 +796,15 @@
     <string name="discovery_pairing_port">Pairing port</string>
     <string name="discovery_pairing_code">Pairing code</string>
     <string name="discovery_btn_pair">Pair</string>
+    <string name="discovery_vpn_subnet_scan">VPN / Subnet scan</string>
+    <string name="discovery_vpn_active_scanning">VPN active — scanning %1$s (%2$d/%3$d)</string>
+    <string name="discovery_vpn_active_done">VPN active — scanned %1$s</string>
+    <string name="discovery_vpn_no_subnet_hint">VPN detected. Add your home subnet (e.g. 192.168.1.0/24) to scan over WireGuard/VPN.</string>
+    <string name="discovery_subnet_label">Subnet (CIDR or IP)</string>
+    <string name="discovery_subnet_placeholder">192.168.1.0/24</string>
+    <string name="discovery_subnet_invalid">Enter a valid IPv4 subnet (/23–/32) or IP address</string>
+    <string name="discovery_btn_add_scan">Scan</string>
+    <string name="cd_rescan_vpn">Rescan VPN subnets</string>
 
     <!-- QR Code Pairing Strings -->
     <string name="qr_starting_server">Starting pairing server…</string>
