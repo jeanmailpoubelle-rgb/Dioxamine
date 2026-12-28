@@ -343,8 +343,8 @@ class VpnAdbScanner(private val context: Context) {
     private fun resolveFriendlyName(ip: String): String? {
         return runCatching {
             val addr = InetAddress.getByName(ip)
-            val hostName = addr.hostName?.trim()
-            if (!hostName.isNullOrBlank() && hostName != ip) {
+            val hostName = addr.hostName.trim()
+            if (hostName.isNotBlank() && hostName != ip) {
                 hostName.removeSuffix(".local").removeSuffix(".lan")
             } else {
                 null
