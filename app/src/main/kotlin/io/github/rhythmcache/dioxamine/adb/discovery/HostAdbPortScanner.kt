@@ -70,7 +70,7 @@ object HostAdbPortScanner {
         val totalPorts = (portRange.last - portRange.first + 1).coerceAtLeast(0)
         if (totalPorts == 0) return@withContext
 
-        AppLogger.i(TAG, "Starting NIO port scan on $host for ports ${portRange.first}..${portRange.last} ($totalPorts ports)")
+        logInfo("Starting NIO port scan on $host for ports ${portRange.first}..${portRange.last} ($totalPorts ports)")
         val startMs = System.currentTimeMillis()
 
         val selector = Selector.open()
@@ -141,7 +141,7 @@ object HostAdbPortScanner {
                     if (connected && isActive) {
                         val verified = verifyAdbPort(host, probe.port)
                         if (verified != null) {
-                            AppLogger.i(TAG, "Confirmed $verified on $host:${probe.port} in ${System.currentTimeMillis() - startMs}ms")
+                            logInfo("Confirmed $verified on $host:${probe.port} in ${System.currentTimeMillis() - startMs}ms")
                             onFound(probe.port, verified)
                             if (stopOnFirstTls && verified == AdbServiceType.TLS_CONNECT) {
                                 foundTls = true
@@ -177,8 +177,12 @@ object HostAdbPortScanner {
             inFlight.clear()
             runCatching { selector.close() }
             onProgress(scannedCount.coerceAtMost(totalPorts), totalPorts)
-            AppLogger.i(TAG, "Finished port scan on $host: scanned $scannedCount/$totalPorts in ${System.currentTimeMillis() - startMs}ms (foundTls=$foundTls)")
+            logInfo("Finished port scan on $host: scanned $scannedCount/$totalPorts in ${System.currentTimeMillis() - startMs}ms (foundTls=$foundTls)")
         }
+    }
+
+    private fun logInfo(message: String) {
+        runCatching { AppLogger.i(TAG, message) }
     }
 
     /**
